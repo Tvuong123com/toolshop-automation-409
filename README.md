@@ -149,13 +149,19 @@ pytest -n 2 -v --tracing retain-on-failure --screenshot only-on-failure
 
 ---
 
-## 5. Kết quả CI & Trace Viewer
+## 5. Kết quả chạy thực tế (Terminal VS Code, CI & Trace Viewer)
 
-### Kết quả CI (3 trình duyệt: Chromium, Firefox, WebKit)
+### 5.1. Chạy Smoke & Toàn bộ bộ test trên PROD (Terminal VS Code)
+
+![Chạy pytest -m smoke -v trên PROD](docs/screenshots/sprint3-smoke-terminal.png)
+
+![Chạy toàn bộ 31 test trên PROD](docs/screenshots/sprint3-prod-terminal.png)
+
+### 5.2. Kết quả CI (3 trình duyệt: Chromium, Firefox, WebKit)
 
 ![CI xanh](docs/screenshots/ci-green.png)
 
-### Trace Viewer (Gỡ lỗi lượt chạy đỏ)
+### 5.3. Trace Viewer (Gỡ lỗi lượt chạy đỏ)
 
 ![Trace Viewer](docs/screenshots/trace-viewer.png)
 
@@ -165,13 +171,15 @@ pytest -n 2 -v --tracing retain-on-failure --screenshot only-on-failure
 
 Job `regression (BUGGY)` trong `.github/workflows/ci.yml` chạy nguyên bộ test (không sửa code test/assertion) với cấu hình `SPRINT=sprint5-with-bugs` và `ROUTE_PREFIX=/#`, đặt `continue-on-error: true` và upload artifact `report-buggy`.
 
-- **Số lỗi thật phát hiện được:** **8 lỗi thật (`BUG-001` → `BUG-008`)** đều xanh trên PROD, đỏ trên BUGGY, kèm bằng chứng ảnh chụp trong `docs/screenshots/BUG-001.png` → `BUG-008.png`.
+- **Số lỗi thật phát hiện được:** **8 lỗi thật (`BUG-001` → `BUG-008`)** đều xanh trên PROD, đỏ trên BUGGY, kèm bằng chứng ảnh chụp web & báo cáo lỗi trong `docs/screenshots/BUG-001.png` → `BUG-008.png`.
 - **Phân loại khác biệt môi trường (2 test, không tính lỗi):** `POST /carts` không tồn tại trên BUGGY (`404`) và BUGGY lưu token ở `sessionStorage` thay vì `localStorage`.
 - Xem chi tiết đầy đủ tại: [docs/BUG_REPORT.md](docs/BUG_REPORT.md).
 
-### Ảnh kết quả chạy thực tế trên BUGGY (`pytest-html`)
+### Ảnh kết quả chạy thực tế trên BUGGY (Terminal VS Code & `pytest-html`)
 
-![Kết quả chạy Regression trên BUGGY](docs/screenshots/buggy-regression.png)
+![Kết quả chạy Regression trên BUGGY tại Terminal](docs/screenshots/sprint3-buggy-terminal.png)
+
+![Báo cáo HTML chạy Regression trên BUGGY](docs/screenshots/buggy-regression.png)
 
 ### Ảnh bằng chứng các lỗi phát hiện trên BUGGY
 

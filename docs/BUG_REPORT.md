@@ -15,6 +15,8 @@ Một lỗi được tính khi: **xanh trên PROD, đỏ trên BUGGY**, có bằ
   - Trên **PROD**: 30/30 test xanh.
   - Trên **BUGGY**: 17 passed, 12 failed, 1 error → Phân loại thành **8 lỗi thật (BUG-001 → BUG-008)** và **2 trường hợp khác biệt môi trường**.
 
+![Kết quả chạy Regression trên BUGGY tại Terminal](screenshots/sprint3-buggy-terminal.png)
+
 ![Báo cáo chạy Regression trên BUGGY](screenshots/buggy-regression.png)
 
 ---
