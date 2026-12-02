@@ -106,12 +106,16 @@ pytest -n 2                     # Chạy toàn bộ 28 test song song → 28 pas
 
 ---
 
-## 5. Kết quả chạy kiểm thử thực tế
+## 5. Kết quả chạy kiểm thử thực tế (Terminal VS Code & `pytest-html`)
 
 ### 5.1. Toàn bộ 28 test Sprint 2 (`pytest -n 2` → 28 passed)
 
-![Kết quả chạy toàn bộ 28 test Sprint 2](docs/screenshots/sprint2-all-passed.png)
+![Kết quả chạy toàn bộ 28 test Sprint 2 tại Terminal](docs/screenshots/sprint2-all-terminal.png)
+
+![Báo cáo HTML toàn bộ 28 test Sprint 2](docs/screenshots/sprint2-all-passed.png)
 
 ### 5.2. Bộ 10 test API (`pytest -m api -v` → 10 passed)
 
-![Kết quả chạy 10 test API Sprint 2](docs/screenshots/sprint2-api-passed.png)
+![Kết quả chạy 10 test API Sprint 2 tại Terminal](docs/screenshots/sprint2-api-terminal.png)
+
+![Báo cáo HTML 10 test API Sprint 2](docs/screenshots/sprint2-api-passed.png)
