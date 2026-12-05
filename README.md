@@ -70,49 +70,47 @@ pytest -n 2 --tb=no
 | CI (PROD) | `-n 2 --reruns 1` | Runner GitHub có 2 CPU; chạy lại 1 lần để tránh rớt do mạng chập chờn |
 | CI (BUGGY) | `-n 2` (không rerun) | Lỗi thật trên BUGGY không mất khi chạy lại, bỏ rerun để không kéo dài thời gian chạy |
 
-## Danh sách Test Case (31 tests)
+## 31 Test Cases
 
-### UI & Route/Mocking (19 tests)
+### UI & Route (19 tests)
 
-| ID | Chức năng | Mô tả | Các bước | Input | Kết quả mong đợi |
-|---|---|---|---|---|---|
-| TC-UI-01 | Tìm kiếm (`smoke`) | Tìm theo từ khóa | Mở trang chủ, tìm `pliers` | `pliers` | Mọi tên sản phẩm hiện ra chứa `pliers` |
-| TC-UI-02 | Sản phẩm (`smoke`) | Thêm 3 cái vào giỏ | Mở `Claw Hammer`, đặt SL `3`, bấm Add to cart | `Claw Hammer`, `3` | Toast báo thành công, badge giỏ hiện `3` |
-| TC-UI-03 | Xác thực (`smoke`) | Đăng nhập sai | Mở `/auth/login`, nhập email không tồn tại | `nobody-here@example.com` | Hiện `Invalid email or password`, giữ nguyên trang login |
-| TC-UI-04 | Liên hệ (`smoke`) | Gửi form trống | Mở `/contact`, bấm Send | *(trống)* | Hiện `Subject is required` và `Message is required` |
-| TC-UI-05 | Tìm kiếm | Tìm từ khóa không có | Mở trang chủ, tìm `zzz-no-such-tool` | `zzz-no-such-tool` | Hiện `There are no products found.`, 0 sản phẩm |
-| TC-UI-06 | Sắp xếp (`parametrize`) | Sắp xếp giá tăng dần | Mở trang chủ, chọn `price,asc` | `price,asc` | Giá trên trang đầu tăng dần |
-| TC-UI-07 | Sắp xếp (`parametrize`) | Sắp xếp giá giảm dần | Mở trang chủ, chọn `price,desc` | `price,desc` | Giá trên trang đầu giảm dần |
-| TC-UI-08 | Bộ lọc | Lọc danh mục Hammer | Tích checkbox `Hammer` | `Hammer` | Mọi tên sản phẩm hiện ra chứa `hammer` |
-| TC-UI-09 | Thanh trượt giá | Hạ mức giá tối đa | Kéo thanh trượt giá phải về `20` | `20` | `aria-valuenow="20"`, mọi giá hiển thị <= 20 |
-| TC-UI-10 | Sản phẩm | Xem chi tiết sản phẩm | Mở `Combination Pliers` | `Combination Pliers` | Tên khớp `Combination Pliers`, đơn giá > 0 |
-| TC-UI-11 | Tab mới | Link GitHub mở tab mới | Bấm link GitHub ở chân trang | *(click)* | Tab mới mở đúng repo `practice-software-testing` |
-| TC-UI-12 | Giỏ hàng | Kiểm tra tính tiền giỏ | Thêm 2 `Claw Hammer`, vào `/checkout` | `Claw Hammer`, `2` | Tiền dòng = `đơn giá x 2`, tổng giỏ khớp |
-| TC-UI-13 | Giỏ hàng | Tiếp tục mua sắm | Thêm `Hammer`, vào giỏ, bấm `Continue Shopping` | `Hammer` | Quay lại trang chủ hiện danh sách sản phẩm |
-| TC-UI-14 | Xác thực | Form đăng nhập trống | Mở `/auth/login`, bấm Login | *(trống)* | Hiện `Email is required` và `Password is required` |
-| TC-UI-15 | Tài khoản | Dùng `storage_state` | Mở `/account` bằng `logged_in_page` | `test_user` | Hiện tiêu đề `My account` và tên `QA Bot` |
-| TC-UI-16 | Tải tệp lên | Đính kèm tệp rỗng | Điền form Contact, đính kèm file 0 byte, gửi | `note.txt` (0 byte) | Hiện thông báo `Thanks for your message!` |
-| TC-UI-17 | Tải tệp lên | Đính kèm tệp có chữ | Điền form Contact, đính kèm file có nội dung, gửi | `non_empty.txt` | Hiện lỗi `File should be empty.` |
-| TC-UI-18 | Route | Chặn tải ảnh | Dùng `page.route` abort các request ảnh | Regex đuôi ảnh | Trang vẫn hiện danh sách tên sản phẩm |
-| TC-UI-19 | Route | Mock danh sách rỗng | Dùng `page.route` trả về `EMPTY_PAGE` | `total: 0, data: []` | Hiện `There are no products found.`, 0 sản phẩm |
+1. `test_smoke.py::test_search_pliers_shows_matching_products`
+2. `test_smoke.py::test_cart_add_claw_hammer_quantity_three_updates_badge`
+3. `test_smoke.py::test_login_invalid_credentials_shows_error`
+4. `test_smoke.py::test_contact_empty_form_shows_required_errors`
+5. `test_catalog.py::test_search_unknown_keyword_shows_no_results_message`
+6. `test_catalog.py::test_sort_by_price_orders_products[price,asc]`
+7. `test_catalog.py::test_sort_by_price_orders_products[price,desc]`
+8. `test_catalog.py::test_filter_category_hammer_shows_only_hammers`
+9. `test_catalog.py::test_filter_price_slider_caps_displayed_prices`
+10. `test_catalog.py::test_product_detail_shows_correct_name_and_price`
+11. `test_catalog.py::test_footer_github_link_opens_in_new_tab`
+12. `test_cart.py::test_cart_line_price_equals_unit_price_times_quantity`
+13. `test_cart.py::test_cart_continue_shopping_returns_to_home`
+14. `test_auth.py::test_login_empty_form_shows_required_errors`
+15. `test_auth.py::test_account_page_logged_in_shows_user_menu`
+16. `test_contact.py::test_contact_empty_attachment_submits_successfully`
+17. `test_contact.py::test_contact_non_empty_attachment_shows_error`
+18. `test_network.py::test_home_without_images_still_lists_products`
+19. `test_network.py::test_home_with_empty_product_list_shows_no_results`
 
 ### REST API (10 tests)
 
-| ID | Chức năng | Mô tả | Các bước | Input | Kết quả mong đợi |
-|---|---|---|---|---|---|
-| TC-API-01 | Products API | Cấu trúc JSON phân trang | Gọi `GET /products?page=1` | `page=1` | HTTP 200, đủ khóa phân trang, sản phẩm đủ `id`, `name`, `price > 0` |
-| TC-API-02..05 | Search API (`parametrize` JSON) | Tìm từ file `search_keywords.json` | Gọi `GET /products/search?q=...` | `pliers`, `hammer`, `saw`, `wrench` | HTTP 200, mọi tên trả về chứa từ khóa |
-| TC-API-06 | Auth API (`parametrize`) | Gọi API cần quyền | Gọi `GET /users/me` không token | *(không token)* | HTTP `401` |
-| TC-API-07 | Products API (`parametrize`) | Sản phẩm không tồn tại | Gọi `GET /products/does-not-exist` | `does-not-exist` | HTTP `404` |
-| TC-API-08 | Users API | Đăng ký body rỗng | Gọi `POST /users/register` với `{}` | `{}` | HTTP `422`, có lỗi trường `email` và `password` |
-| TC-API-09 | Users API | Lấy thông tin cá nhân | Gọi `GET /users/me` kèm Bearer token | `auth_headers` | HTTP `200`, đúng `email` của `test_user` |
-| TC-API-10 | Carts API | Tạo giỏ và đọc lại giỏ | `POST /carts` -> `POST /carts/{id}` -> `GET /carts/{id}` | `quantity=2` | Tạo `201`, giỏ lưu đúng 1 sản phẩm SL `2` |
+20. `test_products_api.py::test_products_first_page_has_pagination_and_product_shape`
+21. `test_products_api.py::test_search_api_returns_only_matching_names[pliers]`
+22. `test_products_api.py::test_search_api_returns_only_matching_names[hammer]`
+23. `test_products_api.py::test_search_api_returns_only_matching_names[saw]`
+24. `test_products_api.py::test_search_api_returns_only_matching_names[wrench]`
+25. `test_products_api.py::test_protected_or_missing_resource_returns_4xx[/users/me-401]`
+26. `test_products_api.py::test_protected_or_missing_resource_returns_4xx[/products/does-not-exist-404]`
+27. `test_users_api.py::test_register_empty_body_returns_422_with_field_errors`
+28. `test_users_api.py::test_users_me_with_token_returns_own_profile`
+29. `test_carts_api.py::test_cart_add_product_quantity_two_is_stored`
 
 ### BDD (2 tests)
 
-| ID | Chức năng | Mô tả | Các bước | Input | Kết quả mong đợi |
-|---|---|---|---|---|---|
-| TC-BDD-01..02 | Shopping Cart (`cart_flow.feature`) | Tìm kiếm, thêm giỏ, kiểm tra tiền | Tìm từ khóa, mở SP, thêm theo SL, vào giỏ | `Pliers` (SL 2), `Claw Hammer` (SL 3) | Đúng tên SP, tiền dòng = `đơn giá x SL`, đúng tổng giỏ |
+30. `test_cart_flow.py::test_add_products_to_cart_and_verify_price_calculations[Pliers-Pliers-2]`
+31. `test_cart_flow.py::test_add_products_to_cart_and_verify_price_calculations[Hammer-Claw Hammer-3]`
 
 ## Kết quả chạy thực tế
 
