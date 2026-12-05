@@ -1,36 +1,6 @@
-# toolshop-automation-409 — Sprint 2
+# toolshop-automation-409
 
-Nhánh `feature/nhan-sprint2` làm phần nửa đầu Sprint 2: test API, route/mock, data-driven JSON, fixture + marker và 18 test giao diện (tổng 28 test).
-
-## Các hạng mục đã làm
-
-| Hạng mục | Đã làm trên nhánh |
-|---|---|
-| Test API (3.5) | 10 test trong `tests/api/` dùng `APIRequestContext` (`POST` & `GET`, lỗi `401`/`404`/`422`, JSON contract, Bearer token) |
-| Route / Mocking (3.6) | 2 test trong `tests/ui/test_network.py`: chặn tải ảnh và mock danh sách sản phẩm rỗng |
-| Data-driven (3.3) | 3 test `parametrize` (đọc `data/search_keywords.json`, lỗi 4xx, sắp xếp giá `asc`/`desc`) |
-| Fixture & Marker (3.4) | `conftest.py` (2 scope `session`/`function`, `storage_state`), gắn marker `api`, `ui`, `smoke` |
-| Test giao diện (3.2) | 18 test UI phủ 6 nhóm chức năng, kèm test thanh trượt giá, tải tệp 0 byte và mở tab mới GitHub |
-
-## Cài đặt và chạy
-
-```powershell
-# Windows (PowerShell)
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-playwright install chromium
-copy .env.example .env
-```
-
-```bash
-pytest --collect-only -q   # 28 tests
-pytest -m api -v           # 10 passed
-pytest -m smoke -v         # 4 passed
-pytest -n 2                # 28 passed
-```
-
-## Danh sách Test Case (28 tests)
+## 28 Test Cases
 
 ### UI & Route (18 tests)
 
