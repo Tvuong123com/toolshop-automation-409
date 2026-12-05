@@ -169,8 +169,9 @@ pytest -n 2 -v --tracing retain-on-failure --screenshot only-on-failure
 
 ## 6. Kết quả Regression trên BUGGY
 
-Job `regression (BUGGY)` trong `.github/workflows/ci.yml` chạy nguyên bộ test (không sửa code test/assertion) với cấu hình `SPRINT=sprint5-with-bugs` và `ROUTE_PREFIX=/#`, đặt `continue-on-error: true` và upload artifact `report-buggy`.
+Job `regression (BUGGY)` trong `.github/workflows/ci.yml` chạy nguyên bộ **31 test** (không sửa code test/assertion, không bật `--reruns`) với cấu hình `SPRINT=sprint5-with-bugs` và `ROUTE_PREFIX=/#`, đặt `continue-on-error: true` và upload artifact `report-buggy`.
 
+- **Kết quả chạy thực tế trên BUGGY (`2026-12-05`):** **17 passed, 13 failed, 1 error** (trên tổng 31 test; trên PROD xanh **31/31**).
 - **Số lỗi thật phát hiện được:** **8 lỗi thật (`BUG-001` → `BUG-008`)** đều xanh trên PROD, đỏ trên BUGGY, kèm bằng chứng ảnh chụp web & báo cáo lỗi trong `docs/screenshots/BUG-001.png` → `BUG-008.png`.
 - **Phân loại khác biệt môi trường (2 test, không tính lỗi):** `POST /carts` không tồn tại trên BUGGY (`404`) và BUGGY lưu token ở `sessionStorage` thay vì `localStorage`.
 - Xem chi tiết đầy đủ tại: [docs/BUG_REPORT.md](docs/BUG_REPORT.md).
@@ -198,20 +199,20 @@ Job `regression (BUGGY)` trong `.github/workflows/ci.yml` chạy nguyên bộ te
 
 ## 7. Sử dụng AI
 
-Nhóm thực hiện đúng quy trình sử dụng AI của môn học: **commit bản AI sinh ra nguyên vẹn trước** (commit `5909afb`), sau đó **soát lỗi, sửa lại theo chuẩn đồ án và commit lần hai**. Mọi dòng code và tài liệu có AI hỗ trợ đều đã được nhóm tự kiểm tra, chạy kiểm chứng thực tế trên cả PROD và BUGGY và hiểu rõ để giải thích khi vấn đáp.
+Nhóm thực hiện đúng quy trình sử dụng AI của môn học: **commit bản AI sinh ra nguyên vẹn trước**, sau đó **soát lỗi, sửa lại theo chuẩn đồ án và commit lần hai**. Mọi dòng code và tài liệu có AI hỗ trợ đều đã được nhóm tự kiểm tra, chạy kiểm chứng thực tế trên cả PROD và BUGGY và hiểu rõ để giải thích khi vấn đáp.
 
-### 7.1. Soát & sửa code test do AI sinh ra (`test_contact_non_empty_attachment_shows_error`)
+### 7.1. Soát & sửa code test do AI sinh ra
 
-| AI viết gì (commit `5909afb`) | Sai ở đâu | Nhóm sửa thế nào và vì sao |
-|---|---|---|
-| Viết thẳng `page.goto("/contact")` và `page.locator("#first_name")`, `page.locator(".btnSubmit")` trong file test | Vi phạm Page Object Model (đặt locator trong `tests/`), dùng CSS id/class dễ vỡ, và `page.goto("/contact")` sẽ lỗi trên BUGGY vì thiếu `ROUTE_PREFIX=/#` | Chuyển toàn bộ thao tác sang gọi `ContactPage(page).open().fill_form(...).attach(...).submit()` và thêm `self.attachment_error = page.get_by_test_id("attachment-error")` trong `pages/contact_page.py` |
-| Dùng `time.sleep(1)` để chờ thông báo lỗi | Vi phạm luật cấm `sleep`, gây test chậm và dễ flaky trên CI | Xóa bỏ hoàn toàn `time.sleep(1)`, dùng cơ chế tự động chờ (`auto-wait`) của `expect(...)` |
-| Kiểm tra lỏng `assert page.locator(".alert-danger").is_visible()` | Assertion quá lỏng (chỉ kiểm tra "có hiện alert đỏ", không đọc nội dung lỗi nên dễ pass nhầm khi báo lỗi khác) và không có tự động chờ | Siết chặt thành `expect(contact.attachment_error).to_contain_text("File should be empty.")` |
-| Thiếu docstring mô tả test | Thiếu 3 ý bắt buộc (Goal, Precondition, Expected) | Bổ sung docstring 3 dòng đúng quy ước của đồ án |
+| Hạng mục / Test | Công cụ | Commit (gốc → sửa) | AI viết gì | Sai ở đâu | Nhóm sửa thế nào và vì sao |
+|---|---|---|---|---|---|
+| `tests/ui/test_contact.py` (`test_contact_non_empty_attachment_shows_error`) | Antigravity AI | `5909afb` → `54059aa` | Viết thẳng `page.goto("/contact")` và `page.locator("#first_name")`, `page.locator(".btnSubmit")` trong file test | Vi phạm Page Object Model (đặt locator trong `tests/`), dùng CSS id/class dễ vỡ, và `page.goto("/contact")` sẽ lỗi trên BUGGY vì thiếu `ROUTE_PREFIX=/#` | Chuyển toàn bộ thao tác sang gọi `ContactPage(page).open().fill_form(...).attach(...).submit()` và thêm `self.attachment_error = page.get_by_test_id("attachment-error")` trong `pages/contact_page.py` |
+| `tests/ui/test_contact.py` (`test_contact_non_empty_attachment_shows_error`) | Antigravity AI | `5909afb` → `54059aa` | Dùng `time.sleep(1)` để chờ thông báo lỗi | Vi phạm luật cấm `sleep`, gây test chậm và dễ flaky trên CI | Xóa bỏ hoàn toàn `time.sleep(1)`, dùng cơ chế tự động chờ (`auto-wait`) của `expect(...)` |
+| `tests/ui/test_contact.py` (`test_contact_non_empty_attachment_shows_error`) | Antigravity AI | `5909afb` → `54059aa` | Kiểm tra lỏng `assert page.locator(".alert-danger").is_visible()` | Assertion quá lỏng (chỉ kiểm tra "có hiện alert đỏ", không đọc nội dung lỗi nên dễ pass nhầm khi báo lỗi khác) và không có tự động chờ | Siết chặt thành `expect(contact.attachment_error).to_contain_text("File should be empty.")` |
+| `tests/ui/test_contact.py` (`test_contact_non_empty_attachment_shows_error`) | Antigravity AI | `5909afb` → `54059aa` | Thiếu docstring mô tả test | Thiếu 3 ý bắt buộc (Goal, Precondition, Expected) | Bổ sung docstring 3 dòng đúng quy ước của đồ án |
 
 ### 7.2. Các hạng mục tài liệu & CI có AI hỗ trợ
 
-| Hạng mục | AI hỗ trợ gì | Nhóm rà soát & kiểm chứng |
-|---|---|---|
-| Job `test-buggy` trong `.github/workflows/ci.yml` | Đề xuất cấu hình job chạy Docker BUGGY (`SPRINT: sprint5-with-bugs`, `ROUTE_PREFIX: /#`, `continue-on-error: true`, artifact `report-buggy`) | Đối chiếu Mục 3.12, xác nhận 3 job PROD xanh và job BUGGY đỏ đúng kỳ vọng trên GitHub Actions (PR #4) |
-| Biên soạn `docs/BUG_REPORT.md` & `README.md` | Tổng hợp log từ lần chạy thực tế trên BUGGY và chuẩn hóa bảng Test Case | Tự chạy kiểm chứng trên cả PROD & BUGGY, kiểm tra từng ảnh chụp `BUG-001.png` → `BUG-008.png`, gộp đúng các test trùng nguyên nhân gốc và tách 2 trường hợp khác môi trường |
+| Hạng mục | Công cụ | Commit | AI hỗ trợ gì | Nhóm rà soát & kiểm chứng |
+|---|---|---|---|---|
+| Job `test-buggy` trong `.github/workflows/ci.yml` | Antigravity AI | `19b0328` → chỉnh sửa Sprint 3 | Đề xuất cấu hình job chạy Docker BUGGY (`SPRINT: sprint5-with-bugs`, `ROUTE_PREFIX: /#`, `continue-on-error: true`, artifact `report-buggy`) | Đối chiếu Mục 3.12, bỏ `--reruns 1` khỏi job BUGGY theo đúng yêu cầu `sprint-3`, xác nhận 3 job PROD xanh và job BUGGY đỏ đúng kỳ vọng trên GitHub Actions |
+| Biên soạn `docs/BUG_REPORT.md` & `README.md` | Antigravity AI | `19b0328` → cập nhật Sprint 3 | Tổng hợp log từ lần chạy thực tế trên BUGGY và chuẩn hóa bảng Test Case | Tự chạy kiểm chứng đủ 31 test trên cả PROD (31 passed) & BUGGY (17 passed, 13 failed, 1 error), kiểm tra từng ảnh chụp `BUG-001.png` → `BUG-008.png`, gộp đúng các test trùng nguyên nhân gốc và tách 2 trường hợp khác môi trường |

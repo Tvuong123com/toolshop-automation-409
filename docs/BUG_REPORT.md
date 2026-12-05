@@ -9,11 +9,11 @@ Một lỗi được tính khi: **xanh trên PROD, đỏ trên BUGGY**, có bằ
   $env:ROUTE_PREFIX="/#"
   pytest -n 2 -v --tracing retain-on-failure --screenshot only-on-failure
   ```
-- **Ngày chạy:** 2026-11-24
-- **Commit gốc:** `c03cc2e` (nhánh `sprint-3`)
+- **Ngày chạy:** 2026-12-05
+- **Commit gốc:** `2cf898a` (nhánh `sprint-3`, bộ test 31 test cases)
 - **Kết quả tổng quan:**
-  - Trên **PROD**: 30/30 test xanh.
-  - Trên **BUGGY**: 17 passed, 12 failed, 1 error → Phân loại thành **8 lỗi thật (BUG-001 → BUG-008)** và **2 trường hợp khác biệt môi trường**.
+  - Trên **PROD**: 31/31 test xanh.
+  - Trên **BUGGY**: 17 passed, 13 failed, 1 error → Phân loại thành **8 lỗi thật (BUG-001 → BUG-008)** và **2 trường hợp khác biệt môi trường**.
 
 ![Kết quả chạy Regression trên BUGGY tại Terminal](screenshots/sprint3-buggy-terminal.png)
 
@@ -138,6 +138,8 @@ Một lỗi được tính khi: **xanh trên PROD, đỏ trên BUGGY**, có bằ
 - **Kết quả thực tế:** Form không gửi được và hiện cảnh báo đỏ `"Subject is required"` (`data-test="subject-error"`).
 - **Test phát hiện:** `tests/ui/test_contact.py::test_contact_empty_attachment_submits_successfully`
 - **Bằng chứng:** `docs/screenshots/BUG-006.png`, trace trong artifact `report-buggy`.
+- **Ghi chú:** Test khác cùng đỏ vì lỗi này chặn form khi bấm Send (chỉ tính 1 lỗi):
+  - `tests/ui/test_contact.py::test_contact_non_empty_attachment_shows_error` (khi bấm Send, cảnh báo `"Subject is required"` xuất hiện ngay và chặn gửi form; đồng thời BUGGY hiển thị mô tả cho phép tệp `< 500KB` thay vì `0kb`).
 
 ![BUG-006](screenshots/BUG-006.png)
 
