@@ -90,7 +90,7 @@ class HomePage(BasePage):
         with self.page.context.expect_page() as info:
             self.footer_github.click(force=True)
         new_page = info.value
-        new_page.wait_for_load_state("domcontentloaded")
+        new_page.wait_for_load_state("commit")
         return new_page
 
     def prices_above_twenty(self):
