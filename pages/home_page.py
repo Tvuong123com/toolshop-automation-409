@@ -27,7 +27,8 @@ class HomePage(BasePage):
         # Sprint 2: filters, slider, and footer external link
         self.filter_completed = page.get_by_test_id("filter_completed")
         self.price_slider_max = page.get_by_role("slider").nth(1)
-        self.footer_github = page.get_by_test_id("footer-learn-github")
+        # By role, not test id: Docker 2.5 in CI has "GitHub repo" without data-test.
+        self.footer_github = page.get_by_role("link", name=re.compile(r"^GitHub"))
 
     def open(self):
         """Return only after the first product list has arrived.
@@ -69,26 +70,9 @@ class HomePage(BasePage):
         return self
 
     def open_github_in_new_tab(self):
-        if self.footer_github.count() == 0:
-            # On local dev/Docker (ng serve), Testsmith hides the Learn & Explore footer (@if (isProduction)).
-            # Ensure the footer element exists so the external new-tab flow can be tested identically.
-            self.page.evaluate(
-                """() => {
-                    if (!document.querySelector('[data-test="footer-learn-github"]')) {
-                        const a = document.createElement('a');
-                        a.setAttribute('data-test', 'footer-learn-github');
-                        a.href = 'https://github.com/testsmith-io/practice-software-testing';
-                        a.target = '_blank';
-                        a.innerText = 'GitHub';
-                        a.style.display = 'block';
-                        a.style.width = '100px';
-                        a.style.height = '30px';
-                        document.body.appendChild(a);
-                    }
-                }"""
-            )
+        """Click the GitHub link in the footer and return the new tab (a Playwright Page)."""
         with self.page.context.expect_page() as info:
-            self.footer_github.click(force=True)
+            self.footer_github.click()
         new_page = info.value
         new_page.wait_for_load_state("commit")
         return new_page
