@@ -1,154 +1,159 @@
 # BUG_REPORT - Toolshop BUGGY
 
-Mỗi lỗi được tính khi xanh trên PROD, đỏ trên BUGGY, sai so với nghiệp vụ và có ảnh/trace kèm theo. Các test đỏ do cùng một nguyên nhân chỉ tính 1 lỗi.
+Một lỗi chỉ được tính khi: **xanh trên PROD, đỏ trên BUGGY**, không phải khác dữ liệu hay môi trường, kèm **bằng chứng** (ảnh chụp hoặc trace), và nêu rõ **kết quả mong đợi** vs **kết quả thực tế**. Nhiều test đỏ vì cùng một nguyên nhân chỉ tính 1 lỗi.
 
-- **Lệnh chạy:**
+- **Lượt chạy:** Local BUGGY regression (nhánh `feature/nhan-hoan-thien`, bộ test giữ nguyên sau khi 36/36 test đã xanh trên PROD)
+- **Lệnh chạy (Windows PowerShell):**
   ```powershell
   $env:BASE_URL="https://with-bugs.practicesoftwaretesting.com"
   $env:API_URL="https://api-with-bugs.practicesoftwaretesting.com"
   $env:ROUTE_PREFIX="/#"
-  pytest -n 2 --tb=no
+  pytest -n 4 --tracing retain-on-failure --screenshot only-on-failure --html=report-buggy.html --self-contained-html
   ```
-- **Ngày chạy:** 2026-12-05 (commit `2cf898a`, bộ 31 test)
-- **Kết quả:** PROD `31 passed` | BUGGY `17 passed, 13 failed, 1 error` (8 lỗi thật, 2 khác môi trường)
-
-![Terminal chạy BUGGY](screenshots/sprint3-buggy-terminal.png)
-
-![Báo cáo HTML BUGGY](screenshots/buggy-regression.png)
-
-## Bảng tổng hợp lỗi
+- **Kết quả tổng:** `20 passed, 15 failed, 1 error` (36 test):
+  - **7 lỗi thật** phát hiện từ **10 test đỏ** (gộp các test trùng nguyên nhân).
+  - **6 test đỏ không tính** do khác môi trường / giao diện phiên bản `sprint5-with-bugs` (liệt kê ở mục cuối).
 
 | Mã | Chức năng | Tiêu đề | Mức độ | Test phát hiện |
 |---|---|---|---|---|
-| BUG-001 | Search API | `GET /products/search?q=wrench` trả cả sản phẩm không chứa `wrench` | High | `test_search_api_returns_only_matching_names[wrench]` |
-| BUG-002 | Giỏ hàng | Thành tiền dòng (`line-price`) luôn hiện `$00.00` | Critical | `test_cart_line_price_equals_unit_price_times_quantity` |
-| BUG-003 | Sản phẩm / Giỏ hàng | Thêm vào giỏ hiện toast lỗi `"Oeps, something went wrong."` | High | `test_cart_add_claw_hammer_quantity_three_updates_badge` |
-| BUG-004 | Đăng nhập | Gửi form trống không hiện lỗi bắt buộc từng ô | Medium | `test_login_empty_form_shows_required_errors` |
-| BUG-005 | Tìm kiếm | Không có sản phẩm nhưng không hiện `"There are no products found."` | Medium | `test_search_unknown_keyword_shows_no_results_message` |
-| BUG-006 | Liên hệ | Chọn Subject rồi vẫn báo `"Subject is required"` khi bấm Send | High | `test_contact_empty_attachment_submits_successfully` |
-| BUG-007 | Giỏ hàng | Thiếu nút `"Continue Shopping"` trong trang giỏ hàng | Medium | `test_cart_continue_shopping_returns_to_home` |
-| BUG-008 | Lọc giá | Hạ thanh trượt giá tối đa xuống 20 không gọi API lọc sản phẩm | High | `test_filter_price_slider_caps_displayed_prices` |
+| BUG-001 | API Tìm kiếm | `GET /products/search?q=wrench` trả về cả sản phẩm không liên quan | High | `tests/api/test_products_api.py::test_search_api_returns_only_matching_names[wrench]` |
+| BUG-002 | Đăng nhập | Form Login trống báo `"Invalid email or password"` thay vì lỗi bắt buộc từng ô | Medium | `tests/ui/test_auth.py::test_login_empty_form_shows_required_errors` |
+| BUG-003 | Bộ lọc giá | Thanh trượt giới hạn giá tối đa `$20` vẫn hiển thị sản phẩm giá trên `$20` (`$48.41`) | High | `tests/ui/test_filter.py::test_price_slider_max_20_shows_only_products_up_to_20` |
+| BUG-004 | Giỏ hàng | Cột thành tiền từng dòng trong giỏ hàng luôn hiển thị `$00.00` | Critical | `tests/ui/test_cart.py::test_cart_line_price_equals_unit_price_times_quantity` |
+| BUG-005 | Chi tiết sản phẩm | Bấm **Add to cart** hiện toast lỗi `"Oeps, something went wrong."` dù giỏ đã tăng | High | `tests/ui/test_product.py::test_product_add_to_cart_shows_success_message` |
+| BUG-006 | Điều hướng | Nhãn menu **Contact** trên thanh điều hướng viết sai chính tả thành `"Contakt"` | Low | `tests/ui/test_navigation.py::test_header_labels_are_spelled_correctly` |
+| BUG-007 | Liên hệ | Đã chọn Subject `"webmaster"` nhưng gửi form vẫn báo `"Subject is required"` | High | `tests/ui/test_contact_account.py::test_contact_attachment_with_content_is_rejected` |
 
-## Chi tiết các lỗi
+---
 
-### BUG-001 - Search API `q=wrench` trả về sản phẩm không liên quan
+## BUG-001 - `GET /products/search?q=wrench` trả về sản phẩm không liên quan
 
-- **Chức năng:** Search API (`GET /products/search`)
-- **Môi trường:** `https://api-with-bugs.practicesoftwaretesting.com`
+- **Chức năng:** API tìm kiếm sản phẩm (`GET /products/search`)
+- **Môi trường:** `https://api-with-bugs.practicesoftwaretesting.com` (xanh trên PROD)
 - **Các bước tái hiện:**
-  1. Gửi `GET /products/search?q=wrench`.
-  2. Kiểm tra trường `name` của các phần tử trong `data`.
-- **Mong đợi:** Mọi tên sản phẩm trả về đều chứa `wrench`.
-- **Thực tế:** Trả về `['Adjustable Wrench', 'Angled Spanner', 'Phillips Screwdriver', 'Circular Saw']` (dư 3 sản phẩm khác).
-- **Detected by:** `tests/api/test_products_api.py::test_search_api_returns_only_matching_names[wrench]`
-- **Evidence:** `docs/screenshots/BUG-001.png`, artifact `report-buggy`
+  1. Gửi `GET /products/search?q=wrench` tới `API_URL` của BUGGY.
+  2. Lấy danh sách `name` trong trường `data` của JSON trả về.
+- **Kết quả mong đợi:** Mọi sản phẩm trả về đều thuộc nhóm hoặc có tên liên quan từ khóa `wrench` (như trên PROD).
+- **Kết quả thực tế:** API trả về `['Adjustable Wrench', 'Angled Spanner', 'Phillips Screwdriver', 'Circular Saw']` — lẫn cả tua vít và máy cưa đĩa không liên quan đến `wrench`.
+- **Test phát hiện:** `tests/api/test_products_api.py::test_search_api_returns_only_matching_names[wrench]`
+- **Bằng chứng:** [`docs/screenshots/BUG-001.png`](screenshots/BUG-001.png)
 
 ![BUG-001](screenshots/BUG-001.png)
 
-### BUG-002 - Giá dòng (`line-price`) trong giỏ hàng luôn hiện `$00.00`
+---
 
-- **Chức năng:** Giỏ hàng (`/#/checkout`)
-- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com`
+## BUG-002 - Form Login trống báo `"Invalid email or password"` thay vì lỗi bắt buộc
+
+- **Chức năng:** Xác thực người dùng (`/auth/login`)
+- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com/#/auth/login` (xanh trên PROD)
 - **Các bước tái hiện:**
-  1. Mở sản phẩm `"Claw Hammer"` (giá `$11.48`), chọn SL `2`, bấm Add to cart.
-  2. Mở trang giỏ hàng `/#/checkout`.
-- **Mong đợi:** Cột thành tiền dòng hiện `$22.96` (`$11.48 x 2`).
-- **Thực tế:** Cột `line-price` hiện `$00.00` (`assert [0.0] == [22.96]`).
-- **Detected by:** `tests/ui/test_cart.py::test_cart_line_price_equals_unit_price_times_quantity`
-- **Evidence:** `docs/screenshots/BUG-002.png`, trace trong artifact `report-buggy`
-- **Notes:** 2 test BDD trong `tests/bdd/test_cart_flow.py` (`[Pliers-Pliers-2]` và `[Hammer-Claw Hammer-3]`) cùng đỏ vì lỗi này, tính chung 1 lỗi.
+  1. Mở trang đăng nhập (`/#/auth/login`).
+  2. Để trống cả `Your E-mail *` và `Your password *`.
+  3. Nhấn nút **Login**.
+- **Kết quả mong đợi:** Hiển thị lỗi validation cho từng trường (`Email is required` và `Password is required`).
+- **Kết quả thực tế:** Không hiện `[data-test="email-error"]` hay `[data-test="password-error"]`, form hiển thị khung đỏ `"Invalid email or password"`.
+- **Test phát hiện:** `tests/ui/test_auth.py::test_login_empty_form_shows_required_errors`
+- **Bằng chứng:** [`docs/screenshots/BUG-002.png`](screenshots/BUG-002.png)
 
 ![BUG-002](screenshots/BUG-002.png)
 
-### BUG-003 - Thêm vào giỏ hiện toast lỗi `"Oeps, something went wrong."`
+---
 
-- **Chức năng:** Chi tiết sản phẩm / Giỏ hàng
-- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com`
+## BUG-003 - Thanh trượt giá đặt tối đa `$20` vẫn hiển thị sản phẩm giá vượt `$20`
+
+- **Chức năng:** Bộ lọc khoảng giá trang chủ
+- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com/#/` (xanh trên PROD)
 - **Các bước tái hiện:**
-  1. Mở `"Claw Hammer"`, nhập số lượng `3`.
-  2. Bấm Add to cart.
-- **Mong đợi:** Hiện toast thành công `"Product added to shopping cart."`.
-- **Thực tế:** Badge giỏ lên `3` nhưng toast hiện nền đỏ với dòng `"Oeps, something went wrong."`.
-- **Detected by:** `tests/ui/test_smoke.py::test_cart_add_claw_hammer_quantity_three_updates_badge`
-- **Evidence:** `docs/screenshots/BUG-003.png`, trace trong artifact `report-buggy`
+  1. Mở trang chủ Toolshop.
+  2. Focus tay cầm bên phải của thanh trượt **Price Range** (mặc định `100`) và nhấn `ArrowLeft` 80 lần để giảm xuống `20`.
+  3. Kiểm tra giá tất cả sản phẩm hiển thị trong lưới kết quả.
+- **Kết quả mong đợi:** Thanh nhãn hiển thị `1 - 20` và mọi sản phẩm hiển thị đều có giá `<= $20`.
+- **Kết quả thực tế:** Thanh trượt hiển thị `1 - 20` nhưng danh sách vẫn có sản phẩm giá `$48.41` (`[14.15, 12.01, 48.41, 14.24, 9.17, 13.41, ...]`).
+- **Test phát hiện:** `tests/ui/test_filter.py::test_price_slider_max_20_shows_only_products_up_to_20`
+- **Bằng chứng:** [`docs/screenshots/BUG-003.png`](screenshots/BUG-003.png)
 
 ![BUG-003](screenshots/BUG-003.png)
 
-### BUG-004 - Gửi form đăng nhập trống không báo lỗi từng ô
+---
 
-- **Chức năng:** Đăng nhập (`/#/auth/login`)
-- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com`
+## BUG-004 - Thành tiền từng dòng trong giỏ hàng luôn hiển thị `$00.00`
+
+- **Chức năng:** Giỏ hàng (`/checkout`)
+- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com/#/checkout` (xanh trên PROD)
 - **Các bước tái hiện:**
-  1. Mở `/#/auth/login`, không nhập email và mật khẩu.
-  2. Bấm Login.
-- **Mong đợi:** Hiện `"Email is required"` (`email-error`) và `"Password is required"` (`password-error`).
-- **Thực tế:** Không hiện 2 lỗi này; form gửi thẳng lên server và chỉ hiện `"Invalid email or password"`.
-- **Detected by:** `tests/ui/test_auth.py::test_login_empty_form_shows_required_errors`
-- **Evidence:** `docs/screenshots/BUG-004.png`, trace trong artifact `report-buggy`
+  1. Mở trang chi tiết **Combination Pliers** (đơn giá `$14.15`), chỉnh số lượng thành `2` và bấm **Add to cart**.
+  2. Nhấn biểu tượng giỏ hàng để mở trang `/#/checkout`.
+- **Kết quả mong đợi:** Dòng **Combination Pliers** hiển thị `Price = $14.15`, `Quantity = 2`, cột thành tiền dòng (`line-price`) = `$28.30` (`unit * 2`).
+- **Kết quả thực tế:** Bảng giỏ hàng hiển thị `Price = $14.15`, `Quantity = 2`, nhưng cột thành tiền dòng hiển thị **`$00.00`** (`cart.line_totals() == [0.0]` thay vì `[28.30]`).
+- **Test phát hiện:** `tests/ui/test_cart.py::test_cart_line_price_equals_unit_price_times_quantity`
+- **Ghi chú:** Hai test BDD sau cũng đỏ vì cùng nguyên nhân (tính là 1 lỗi):
+  - `tests/bdd/test_shopping_bdd.py::test_bdd_search_and_add_to_cart_calculates_line_total[pliers-Combination Pliers-2]` (`[0.0] != [28.30]`)
+  - `tests/bdd/test_shopping_bdd.py::test_bdd_search_and_add_to_cart_calculates_line_total[hammer-Claw Hammer-3]` (`[0.0] != [34.44]`)
+- **Bằng chứng:** [`docs/screenshots/BUG-004.png`](screenshots/BUG-004.png)
 
 ![BUG-004](screenshots/BUG-004.png)
 
-### BUG-005 - Không hiện thông báo `"There are no products found."` khi kết quả rỗng
+---
 
-- **Chức năng:** Tìm kiếm & danh sách sản phẩm
-- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com`
+## BUG-005 - Bấm **Add to cart** hiện toast lỗi `"Oeps, something went wrong."`
+
+- **Chức năng:** Trang chi tiết sản phẩm (`/product/:id`)
+- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com/#/product/...` (xanh trên PROD)
 - **Các bước tái hiện:**
-  1. Mở trang chủ BUGGY.
-  2. Tìm từ khóa không có `"zzz-no-such-tool"`.
-- **Mong đợi:** Hiện phần tử `data-test="no-results"` với chữ `"There are no products found."`.
-- **Thực tế:** Không có `data-test="no-results"` trong DOM (chỉ có dòng `0 products found for 'zzz-no-such-tool'`).
-- **Detected by:** `tests/ui/test_catalog.py::test_search_unknown_keyword_shows_no_results_message`
-- **Evidence:** `docs/screenshots/BUG-005.png`, trace trong artifact `report-buggy`
-- **Notes:** `tests/ui/test_network.py::test_home_with_empty_product_list_shows_no_results` cũng đỏ vì lỗi này, tính chung 1 lỗi.
+  1. Mở trang chi tiết sản phẩm (ví dụ **Combination Pliers** hoặc **Claw Hammer**).
+  2. Chọn số lượng (`1` hoặc `3`) và nhấn nút **Add to cart**.
+- **Kết quả mong đợi:** Hiện toast thông báo thành công `"Product added to shopping cart."`.
+- **Kết quả thực tế:** Ứng dụng hiện toast lỗi màu đỏ (`bg-danger`) với nội dung **`"Oeps, something went wrong."`** ở góc trên bên phải (sau đó tự biến mất).
+- **Test phát hiện:** `tests/ui/test_product.py::test_product_add_to_cart_shows_success_message`
+- **Ghi chú:** Test sau cũng đỏ vì cùng toast lỗi này (tính là 1 lỗi):
+  - `tests/ui/test_product.py::test_product_add_quantity_three_updates_cart_badge`
+- **Bằng chứng:** [`docs/screenshots/BUG-005.png`](screenshots/BUG-005.png)
 
 ![BUG-005](screenshots/BUG-005.png)
 
-### BUG-006 - Form Liên hệ vẫn báo `"Subject is required"` dù đã chọn Subject
+---
 
-- **Chức năng:** Form Liên hệ (`/#/contact`)
-- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com`
+## BUG-006 - Nhãn menu `Contact` trên header viết sai chính tả thành `"Contakt"`
+
+- **Chức năng:** Thanh điều hướng (Header navbar)
+- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com/#/` (xanh trên PROD)
 - **Các bước tái hiện:**
-  1. Mở `/#/contact`, điền First name, Last name, Email, Message (60 ký tự), chọn Subject `webmaster`.
-  2. Đính kèm tệp rỗng `note.txt` (0 byte) và bấm Send.
-- **Mong đợi:** Gửi thành công và hiện `"Thanks for your message!"`.
-- **Thực tế:** Hiện cảnh báo đỏ `"Subject is required"` (`subject-error`) và không gửi được.
-- **Detected by:** `tests/ui/test_contact.py::test_contact_empty_attachment_submits_successfully`
-- **Evidence:** `docs/screenshots/BUG-006.png`, trace trong artifact `report-buggy`
-- **Notes:** `tests/ui/test_contact.py::test_contact_non_empty_attachment_shows_error` cũng đỏ vì bị `"Subject is required"` chặn khi bấm Send (và trên BUGGY trang còn ghi cho phép tệp `< 500KB` thay vì `0kb`). Tính chung 1 lỗi.
+  1. Mở trang chủ Toolshop BUGGY.
+  2. Quan sát các mục trên thanh điều hướng đầu trang (`nav-home`, `nav-categories`, `nav-contact`, `nav-sign-in`).
+- **Kết quả mong đợi:** Các nhãn đúng chính tả: `Home`, `Categories`, `Contact`, `Sign in`.
+- **Kết quả thực tế:** Mục `[data-test="nav-contact"]` hiển thị **`Contakt`** thay vì `Contact`.
+- **Test phát hiện:** `tests/ui/test_navigation.py::test_header_labels_are_spelled_correctly`
+- **Bằng chứng:** [`docs/screenshots/BUG-006.png`](screenshots/BUG-006.png)
 
 ![BUG-006](screenshots/BUG-006.png)
 
-### BUG-007 - Trang giỏ hàng thiếu nút `"Continue Shopping"`
+---
 
-- **Chức năng:** Giỏ hàng (`/#/checkout`)
-- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com`
+## BUG-007 - Form Contact luôn báo `"Subject is required"` dù đã chọn giá trị Subject
+
+- **Chức năng:** Trang Liên hệ (`/contact`)
+- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com/#/contact` (xanh trên PROD)
 - **Các bước tái hiện:**
-  1. Thêm `"Hammer"` vào giỏ hàng.
-  2. Mở `/#/checkout` và tìm nút `"Continue Shopping"`.
-- **Mong đợi:** Có nút `"Continue Shopping"` (`data-test="continue-shopping"`) để quay về trang chủ.
-- **Thực tế:** Nút không tồn tại trên trang (timeout 30s).
-- **Detected by:** `tests/ui/test_cart.py::test_cart_continue_shopping_returns_to_home`
-- **Evidence:** `docs/screenshots/BUG-007.png`, trace trong artifact `report-buggy`
+  1. Mở `/#/contact`, điền `First name`, `Last name`, `Email`, chọn Subject `"webmaster"` (`select_option("webmaster")`), nhập `Message` hợp lệ.
+  2. Đính kèm tệp `note.txt` có nội dung (khác rỗng) và nhấn **Send**.
+- **Kết quả mong đợi:** Chỉ hiện đúng lỗi tệp đính kèm `"File should be empty."`.
+- **Kết quả thực tế:** Form báo lỗi **`['Subject is required']`** dù test đã chọn option `"webmaster"`, không kiểm tra được lỗi tệp rỗng.
+- **Test phát hiện:** `tests/ui/test_contact_account.py::test_contact_attachment_with_content_is_rejected`
+- **Bằng chứng:** [`docs/screenshots/BUG-007.png`](screenshots/BUG-007.png)
 
 ![BUG-007](screenshots/BUG-007.png)
 
-### BUG-008 - Thanh trượt lọc giá tối đa không gửi request lọc
+---
 
-- **Chức năng:** Bộ lọc khoảng giá
-- **Môi trường:** `https://with-bugs.practicesoftwaretesting.com`
-- **Các bước tái hiện:**
-  1. Mở trang chủ BUGGY.
-  2. Focus vào nút kéo bên phải của thanh trượt giá và giảm giá trị về `20`.
-- **Mong đợi:** Trang gửi request `/products` với điều kiện `between=price,1,20` và cập nhật lưới sản phẩm.
-- **Thực tế:** Không có request lọc giá nào được gửi (timeout 30s chờ response).
-- **Detected by:** `tests/ui/test_catalog.py::test_filter_price_slider_caps_displayed_prices`
-- **Evidence:** `docs/screenshots/BUG-008.png`, trace trong artifact `report-buggy`
+## Không tính (khác dữ liệu / khác môi trường)
 
-![BUG-008](screenshots/BUG-008.png)
+Các test đỏ dưới đây thuộc nhóm khác biệt giữa phiên bản `sprint5-with-bugs` và PROD nên không tính vào số lỗi thật:
 
-## Không tính lỗi (khác môi trường)
-
-| Test đỏ | Hiện tượng trên BUGGY | Lý do |
+| Test đỏ | Phân loại | Lý do chi tiết |
 |---|---|---|
-| `tests/api/test_carts_api.py::test_cart_add_product_quantity_two_is_stored` | `POST /carts` trả `404 Resource not found` | BUGGY không có endpoint API `/carts` |
-| `tests/ui/test_auth.py::test_account_page_logged_in_shows_user_menu` | Tự chuyển về trang Login | BUGGY lưu token ở `sessionStorage`, `storage_state` không lưu lại được |
+| `tests/api/test_carts_api.py::test_cart_add_product_quantity_two_is_stored` (ERROR ở fixture setup `new_cart`) | Khác môi trường | `POST https://api-with-bugs.practicesoftwaretesting.com/carts` trả `404 {"message":"Resource not found"}` do backend BUGGY không có endpoint `/carts` như PROD. |
+| `tests/api/test_users_api.py::test_register_response_does_not_expose_password` | Khác môi trường | `POST /users/register` trên `sprint5-with-bugs` dùng schema địa chỉ cũ (`address` là chuỗi + `city`/`country` ở top-level) nên payload nested `address: {...}` chuẩn PROD nhận `422` trước khi tạo user. |
+| `tests/ui/test_contact_account.py::test_account_logged_in_user_sees_own_name` | Khác môi trường | Sau khi khôi phục `storage_state`, vào `/#/account` trên BUGGY bị console error `ERROR {message: Unauthorized}` và chuyển hướng về `/#/auth/login` do cơ chế lưu phiên khác PROD (API `/users/me` với Bearer token vẫn PASSED). |
+| `tests/ui/test_cart.py::test_cart_continue_shopping_returns_to_product_list` | Khác môi trường / giao diện cũ | Trang `/#/checkout` của BUGGY không có nút `[data-test="continue-shopping"]` (chỉ có nút `Proceed to checkout`). |
+| `tests/ui/test_search.py::test_search_unknown_keyword_shows_no_results_message` | Khác môi trường / giao diện cũ | BUGGY không dùng `[data-test="no-results"]` với câu `"There are no products found."`, mà hiển thị `<p>0 products found for 'zzz-no-such-tool'</p>`. |
+| `tests/ui/test_network.py::test_home_with_empty_product_list_shows_no_results` | Khác môi trường / giao diện cũ | Khi mock `/products` trả danh sách rỗng, giao diện BUGGY không render phần tử `[data-test="no-results"]` như PROD. |

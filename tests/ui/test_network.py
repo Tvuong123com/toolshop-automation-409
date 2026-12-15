@@ -5,11 +5,10 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from pages.home_page import HomePage
+from pages.home_page import PRODUCT_LIST, HomePage
 
-pytestmark = pytest.mark.ui
+pytestmark = [pytest.mark.ui, pytest.mark.regression]
 
-PRODUCT_LIST = re.compile(r"/products(\?.*)?$")
 EMPTY_PAGE = {
     "current_page": 1,
     "data": [],
@@ -49,4 +48,20 @@ def test_home_with_empty_product_list_shows_no_results(page):
     )
     home = HomePage(page).open()
     expect(home.no_results).to_have_text("There are no products found.")
+    expect(home.product_names).to_have_count(0)
+
+
+def test_home_when_product_api_fails_page_stays_usable(page):
+    """Goal: verify home page remains usable when product API returns HTTP 500.
+    Precondition: product list API intercepted and mocked with HTTP 500.
+    Expected: navigation bar stays visible and 0 product cards are rendered."""
+    page.route(
+        PRODUCT_LIST,
+        lambda route: route.fulfill(
+            status=500, content_type="application/json", body='{"message": "error"}'
+        ),
+    )
+    home = HomePage(page).open()
+    expect(home.nav_home).to_be_visible()
+    expect(home.nav_sign_in).to_be_visible()
     expect(home.product_names).to_have_count(0)
