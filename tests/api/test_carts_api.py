@@ -1,7 +1,7 @@
 """Sprint 2 - Carts API tests."""
 import pytest
 
-pytestmark = pytest.mark.api
+pytestmark = [pytest.mark.api, pytest.mark.regression]
 
 
 @pytest.fixture

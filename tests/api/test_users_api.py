@@ -1,7 +1,9 @@
 """Sprint 2 - Users API tests."""
 import pytest
 
-pytestmark = pytest.mark.api
+from conftest import new_email, strong_password
+
+pytestmark = [pytest.mark.api, pytest.mark.regression]
 
 
 def test_register_empty_body_returns_422_with_field_errors(api):
@@ -12,6 +14,50 @@ def test_register_empty_body_returns_422_with_field_errors(api):
     assert response.status == 422, response.text()
     errors = response.json()
     assert "email" in errors and "password" in errors, errors
+
+
+def test_register_response_does_not_expose_password(api):
+    """Goal: verify registration API does not echo back the password field.
+    Precondition: unique generated email and strong password.
+    Expected: status 201 and 'password' key is absent from response JSON."""
+    email = new_email()
+    password = strong_password()
+    response = api.post(
+        "/users/register",
+        data={
+            "first_name": "An",
+            "last_name": "Nguyen",
+            "dob": "1999-05-10",
+            "phone": "0901234567",
+            "email": email,
+            "password": password,
+            "address": {
+                "street": "123 Le Loi",
+                "city": "Ho Chi Minh",
+                "state": "SG",
+                "country": "VN",
+                "postal_code": "700000",
+            },
+        },
+    )
+    assert response.status == 201, response.text()
+    body = response.json()
+    assert "password" not in body, f"the response returns the password field: {body.get('password')!r}"
+    assert body.get("email") == email
+
+
+def test_login_with_own_account_returns_bearer_token(api, test_user):
+    """Goal: verify POST /users/login returns a valid Bearer access token.
+    Precondition: test_user registered via session fixture.
+    Expected: status 200, non-empty access_token and token_type 'bearer'."""
+    response = api.post(
+        "/users/login",
+        data={"email": test_user["email"], "password": test_user["password"]},
+    )
+    assert response.status == 200, response.text()
+    body = response.json()
+    assert body.get("access_token"), body
+    assert body.get("token_type", "").lower() == "bearer", body
 
 
 def test_users_me_with_token_returns_own_profile(api, auth_headers, test_user):

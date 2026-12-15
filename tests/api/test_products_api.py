@@ -4,9 +4,20 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.api
+pytestmark = [pytest.mark.api, pytest.mark.regression]
 
 KEYWORDS = json.loads((Path(__file__).parents[2] / "data" / "search_keywords.json").read_text())
+
+
+@pytest.mark.smoke
+def test_status_endpoint_returns_toolshop(api):
+    """Goal: health-check endpoint /status confirms Toolshop API is up.
+    Precondition: none.
+    Expected: status 200 and response JSON identifies Toolshop."""
+    response = api.get("/status")
+    assert response.status == 200, response.text()
+    body = response.json()
+    assert "Toolshop" in json.dumps(body), body
 
 
 def test_products_first_page_has_pagination_and_product_shape(api):
